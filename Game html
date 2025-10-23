@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Fruit Catcher — Simple HTML Canvas Game</title>
+<style>
+  :root{
+    --bg:#0b1020;
+    --panel:#0f1724;
+    --accent:#ffb86b;
+    --muted:#94a3b8;
+    --danger:#ff6b6b;
+  }
+  html,body{
+    height:100%;
+    margin:0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: linear-gradient(180deg,#071026 0%, #071229 50%, #07112a 100%);
+    color:#e6eef6;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+  }
+  .wrap{
+    max-width:900px;
+    margin:24px auto;
+    padding:18px;
+  }
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    margin-bottom:12px;
+  }
+  h1{
+    font-size:20px;
+    margin:0;
+    color:var(--accent);
+    letter-spacing:0.6px;
+  }
+  .panel{
+    background:rgba(255,255,255,0.03);
+    border-radius:12px;
+    padding:12px;
+    box-shadow: 0 6px 24px rgba(2,6,23,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+  }
+  .game-area{
+    position:relative;
+    display:flex;
+    gap:12px;
+    align-items:flex-start;
+  }
+  canvas{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:8px;
+    box-shadow: 0 6px 24px rgba(2,6,23,0.5);
+    display:block;
+  }
+  .sidebar{
+    min-width:220px;
+    width:220px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .info-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px;
+    font-size:14px;
+    color:var(--muted);
+  }
+  .big{
+    font-size:28px;
+    color:#ffffff;
+    font-weight:700;
+  }
+  .controls{
+    display:flex;
+    gap:8px;
+    justify-content:center;
+    margin-top:8px;
+  }
+  button{
+    background:linear-gradient(180deg,#1f2a44,#172036);
+    border:1px solid rgba(255,255,255,0.03);
+    color:#dbeafe;
+    padding:8px 12px;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:600;
+  }
+  button.secondary{
+    background:transparent;
+    border:1px solid rgba(255,255,255,0.06);
+    color:var(--muted);
+    font-weight:600;
+  }
+  .hint{
+    font-size:13px;
+    color:var(--muted);
+  }
+  .touch-controls{
+    display:flex;
+    gap:12px;
+    margin-top:10px;
+    justify-content:center;
+  }
+  .touch-btn{
+    background:linear-gradient(180deg,#1b2438,#0e1626);
+    color:#fff;
+    border-radius:100%;
+    width:56px;
+    height:56px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:700;
+    font-size:18px;
+    user-select:none;
+  }
+  footer{
+    text-align:center;
+    margin-top:18px;
+    color:var(--muted);
+    font-size:13px;
+  }
+  @media (max-width:720px){
+    .wrap{ padding:10px; }
+    .game-area{ flex-direction:column; align-items:center; }
+    .sidebar{ width:100%; min-width:unset; }
+    canvas{ width:100% !important; height:auto !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Fruit Catcher</h1>
+    <div class="hint">Move the basket to catch fruits. Miss 3 and it's game over.</div>
+  </header>
+
+  <div class="panel game-area" aria-hidden="false">
+    <canvas id="gameCanvas" width="680" height="420"></canvas>
+
+    <aside class="sidebar">
+      <div class="info-row"><span>Score</span><span id="score" class="big">0</span></div>
+      <div class="info-row"><span>Lives</span><span id="lives">3</span></div>
+      <div class="info-row"><span>Level</span><span id="level">1</span></div>
+      <div class="info-row"><span>High Score</span><span id="highscore">0</span></div>
+
+      <div style="margin-top:6px">
+        <button id="startBtn">Start Game</button>
+        <button id="pauseBtn" class="secondary">Pause</button>
+        <button id="resumeBtn" class="secondary">Resume</button>
+      </div>
+
+      <div style="margin-top:12px">
+        <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Controls</div>
+        <div style="display:flex;gap:6px;">
+          <div style="background:rgba(255,255,255,0.02);padding:8px;border-radius:8px;color:var(--muted)">← / → or A / D</div>
+          <div style="background:rgba(255,255,255,0.02);padding:8px;border-radius:8px;color:var(--muted)">Mouse / Touch</div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Touch buttons (mobile)</div>
+        <div class="touch-controls">
+          <div id="leftTouch" class="touch-btn">◀</div>
+          <div id="rightTouch" class="touch-btn">▶</div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;font-size:13px;color:var(--muted)">
+        Catch fruits for points. Every 10 fruits increases speed. Missing a fruit costs a life.
+      </div>
+    </aside>
+  </div>
+
+  <footer class="panel" style="margin-top:12px">
+    Tip: Press space to pause/resume. You can also drag the mouse on the canvas to move the basket.
+  </footer>
+</div>
+
+<script>
+/*
+  Fruit Catcher
+  - Canvas-based simple game
+  - Catch falling fruits in a basket
+  - Score, lives, levels, increasing difficulty
+  - Keyboard, mouse, and touch controls
+  - High score saved to localStorage
+*/
+
+/* Utilities */
+function rand(min, max){ return Math.random()*(max-min)+min; }
+function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+
+/* DOM */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d', {alpha:false});
+const scoreEl = document.getElementById('score');
+const livesEl = document.getElementById('lives');
+const levelEl = document.getElementById('level');
+const highscoreEl = document.getElementById('highscore');
+const startBtn = document.getElementById('startBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const resumeBtn = document.getElementById('resumeBtn');
+const leftTouch = document.getElementById('leftTouch');
+const rightTouch = document.getElementById('rightTouch');
+
+let W = canvas.width, H = canvas.height;
+
+/* Game state */
+let game = null;
+
+/* Asset-like simple shapes/colors for fruits */
+const FRUITS = [
+  {name:'Apple', color:'#ff4d4d', points:10},
+  {name:'Orange', color:'#ff9f1c', points:12},
+  {name:'Lime', color:'#8fd14f', points:14},
+  {name:'Blueberry', color:'#6b8cff', points:16},
+  {name:'Grape', color:'#b26bff', points:18}
+];
+
+/* Create particle trail for catching */
+function createParticles(x,y,color){
+  const arr = [];
+  for(let i=0;i<10;i++){
+    arr.push({
+      x,y,
+      vx:rand(-2,2),
+      vy:rand(-4,-0.5),
+      life: rand(30,60),
+      color
+    });
+  }
+  game.particles.push(...arr);
+}
+
+/* Game class */
+class Game {
+  constructor(){
+    this.reset();
+
+    // Input
+    this.keys = {};
+    this.mouseX = null;
+    this.touchLeft = false;
+    this.touchRight = false;
+
+    // Bind events
+    window.addEventListener('keydown', e=>{
+      this.keys[e.key.toLowerCase()] = true;
+      if(e.key === ' '){
+        e.preventDefault();
+        this.togglePause();
+      }
+    });
+    window.addEventListener('keyup', e=>{
+      this.keys[e.key.toLowerCase()] = false;
+    });
+    canvas.addEventListener('mousemove', e=>{
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+      this.mouseX = x;
+    });
+    canvas.addEventListener('mouseleave', ()=>{ this.mouseX = null; });
+    // touch for mobile drag
+    canvas.addEventListener('touchmove', e=>{
+      const rect = canvas.getBoundingClientRect();
+      const t = e.touches[0];
+      if(t){
+        const x = (t.clientX - rect.left) * (canvas.width / rect.width);
+        this.mouseX = x;
+      }
+      e.preventDefault();
+    }, {passive:false});
+    // touch buttons
+    leftTouch.addEventListener('touchstart', e=>{ this.touchLeft = true; e.preventDefault(); }, {passive:false});
+    leftTouch.addEventListener('touchend', e=>{ this.touchLeft = false; e.preventDefault(); }, {passive:false});
+    rightTouch.addEventListener('touchstart', e=>{ this.touchRight = true; e.preventDefault(); }, {passive:false});
+    rightTouch.addEventListener('touchend', e=>{ this.touchRight = false; e.preventDefault(); }, {passive:false});
+    // mouse for touch buttons
+    leftTouch.addEventListener('mousedown', ()=>this.touchLeft = true);
+    leftTouch.addEventListener('mouseup', ()=>this.touchLeft = false);
+    rightTouch.addEventListener('mousedown', ()=>this.touchRight = true);
+    rightTouch.addEventListener('mouseup', ()=>this.touchRight = false);
+
+    // click to move (also works for desktop)
+    canvas.addEventListener('click', e=>{
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+      this.mouseX = x;
+    });
+
+    // resize handling for high-DPI devices
+    this.resizeCanvas();
+    window.addEventListener('resize', ()=>this.resizeCanvas());
+  }
+
+  reset(){
+    this.score = 0;
+    this.lives = 3;
+    this.level = 1;
+    this.speed = 1.0; // base speed multiplier
+    this.spawnTimer = 0;
+    this.spawnInterval = 90; // frames
+    this.objects = []; // falling fruits
+    this.particles = [];
+    this.basket = {
+      x: W/2,
+      y: H-36,
+      w: 110,
+      h: 24,
+      vx: 0
+    };
+    this.running = false;
+    this.paused = false;
+    this.frame = 0;
+    this.highscore = Number(localStorage.getItem('fruitCatcherHighscore') || 0);
+    highscoreEl.textContent = this.highscore;
+    scoreEl.textContent = this.score;
+    livesEl.textContent = this.lives;
+    levelEl.textContent = this.level;
+  }
+
+  start(){
+    this.reset();
+    this.running = true;
+    this.paused = false;
+    this.loop();
+  }
+
+  pause(){
+    this.paused = true;
+  }
+  resume(){
+    if(!this.running) return;
+    this.paused = false;
+    this.loop();
+  }
+  togglePause(){
+    if(!this.running) return;
+    this.paused = !this.paused;
+    if(!this.paused) this.loop();
+  }
+
+  resizeCanvas(){
+    // keep internal resolution stable for consistent gameplay
+    // scale using CSS for responsiveness
+    const idealW = 680;
+    const idealH = 420;
+    // maintain canvas internal size for crisp drawing
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = idealW * dpr;
+    canvas.height = idealH * dpr;
+    canvas.style.width = Math.min(window.innerWidth - 40, 680) + 'px';
+    canvas.style.height = (canvas.width.replace('px','') * idealH / idealW) + 'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    W = canvas.width / dpr;
+    H = canvas.height / dpr;
+    // update basket base y
+    if(this && this.basket) this.basket.y = H - 36;
+  }
+
+  spawnFruit(){
+    const f = FRUITS[Math.floor(Math.random()*FRUITS.length)];
+    const size = rand(16,28);
+    this.objects.push({
+      x: rand(size, W - size),
+      y: -size - rand(0,40),
+      r: size,
+      vy: rand(1.2,2.4) * this.speed,
+      color: f.color,
+      pts: f.points
+    });
+  }
+
+  update(){
+    if(!this.running || this.paused) return;
+
+    this.frame++;
+    // spawn control
+    if(++this.spawnTimer >= Math.max(12, this.spawnInterval - this.level*6)){
+      this.spawnTimer = 0;
+      this.spawnFruit();
+    }
+
+    // increase difficulty slowly
+    if(this.frame % 600 === 0){
+      this.levelUp();
+    }
+
+    // input movement
+    const left = this.keys['arrowleft'] || this.keys['a'] || this.touchLeft;
+    const right = this.keys['arrowright'] || this.keys['d'] || this.touchRight;
+    let targetX = this.basket.x;
+    if(this.mouseX !== null){
+      targetX = this.mouseX;
+    } else {
+      if(left) targetX -= 6;
+      if(right) targetX += 6;
+    }
+    // smooth move toward target
+    const dx = (targetX - this.basket
